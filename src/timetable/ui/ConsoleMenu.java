@@ -1,11 +1,13 @@
 package timetable.ui;
 
+import java.util.ArrayList;
 import java.util.Scanner;
 
 import timetable.io.DataLoader;
 import timetable.io.TimetableExporter;
 import timetable.model.Room;
 import timetable.model.Session;
+import timetable.model.SpecialRequest;
 import timetable.model.TimeSlot;
 import timetable.scheduling.ConstraintChecker;
 import timetable.scheduling.Scheduler;
@@ -13,9 +15,8 @@ import timetable.scheduling.Timetable;
 
 /**
  * ConsoleMenu shows the main menu and does what the user chooses.
- * Status: the menu itself works. It is shown again and again,
- * a wrong choice gives a clear message and option 0 closes the program.
- * The options 1 to 8 only show a message. They are planned for code-v2 to code-v6.
+ * Status: option 1 (load input data) works.
+ * The options 2 to 8 only show a message. They are planned for code-v3 to code-v6.
  */
 public class ConsoleMenu {
 
@@ -156,7 +157,62 @@ public class ConsoleMenu {
 
     // Option 1: reads the input files and shows what was loaded.
     private void loadData() {
-        showNotImplemented("Load input data", "code-v2");
+        System.out.println();
+        System.out.println("=== LOAD INPUT DATA ===");
+
+        boolean loaded = dataLoader.loadAll();
+
+        if (loaded) {
+            dataLoaded = true;
+            // The old timetable used the old data, so we remove it.
+            scheduler = null;
+            timetable = null;
+            checker = null;
+            System.out.println("Reading " + DATA_FOLDER + "/courses.csv ........ "
+                    + dataLoader.getCourses().size() + " courses loaded");
+            System.out.println("Reading " + DATA_FOLDER + "/instructors.txt .... "
+                    + dataLoader.getInstructors().size() + " instructors loaded");
+            System.out.println("Reading " + DATA_FOLDER + "/rooms.csv .......... "
+                    + dataLoader.getRooms().size() + " rooms loaded");
+            printRequestCount();
+        }
+
+        // Show all warnings and errors.
+        ArrayList<String> warnings = dataLoader.getWarnings();
+        if (warnings.size() > 0) {
+            System.out.println();
+            System.out.println("WARNINGS AND ERRORS:");
+            for (int i = 0; i < warnings.size(); i++) {
+                System.out.println("   " + warnings.get(i));
+            }
+        }
+
+        System.out.println();
+        if (loaded) {
+            System.out.println("Data loaded with " + warnings.size() + " warnings.");
+        } else {
+            System.out.println("Data was NOT loaded. Please check the files and try again.");
+        }
+        System.out.println("Press Enter to return to the main menu...");
+        readLine();
+    }
+
+    // Prints how many special requests were loaded, for example "3 requests loaded (2 mandatory, 1 preferred)".
+    private void printRequestCount() {
+        ArrayList<SpecialRequest> requests = dataLoader.getRequests();
+        int mandatoryCount = 0;
+        int preferredCount = 0;
+
+        for (int i = 0; i < requests.size(); i++) {
+            if (requests.get(i).isMandatory()) {
+                mandatoryCount++;
+            } else {
+                preferredCount++;
+            }
+        }
+
+        System.out.println("Reading " + DATA_FOLDER + "/constraints.txt .... " + requests.size()
+                + " requests loaded (" + mandatoryCount + " mandatory, " + preferredCount + " preferred)");
     }
 
     // ---------- Option 2 ----------
