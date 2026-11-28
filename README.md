@@ -27,18 +27,10 @@ The code is in four packages (`model`, `io`, `scheduling`, `ui`), so the main cl
 
 Do not use the button of the "Code Runner" extension: it compiles only one file and cannot find the other packages.
 
-### With IntelliJ IDEA
-The shared settings in `.idea/` and `DepartmentTimetableSysyem.iml` are in Git: `src` is the Sources Root, the project uses JDK 25, and the run configuration **Main** starts `timetable.ui.Main` in the project folder.
-
-1. Clone the repository: **File > New > Project from Version Control**, URL `https://github.com/emreunalseng/seng271-team22-timetable.git`.
-2. If IntelliJ shows "Project JDK is not defined", click **Setup SDK** and choose your JDK 25.
-3. Choose **Main** in the run list at the top right and click **Run**. The menu appears in the Run window.
-
 | Problem | Solution |
 | --- | --- |
-| "Project JDK is not defined" | Click **Setup SDK** and choose JDK 25 (or **File > Project Structure > Project > SDK**). |
-| "release version 25 not supported" | Your JDK is older than 25. Install JDK 25 and choose it as the project SDK. |
-| **Main** is not in the run list | Open the project **folder** (not a single file). Then try **File > Reload All from Disk**. |
+| "release version 25 not supported" | Your JDK is older than 25. Install JDK 25. |
+| There is no **Run** above `main` | Open the repository **folder** (File > Open Folder), not a single file, and wait until the status bar says "Java: Ready". |
 
 ## Input Files
 | File | Format | Content |
@@ -80,7 +72,6 @@ Generated files will be saved in output/: the timetable summary and the classroo
     data/                Input files
     src/                 Java source code (src/timetable/model, io, scheduling, ui)
     output/              Generated timetables and emails
-    .idea/, *.iml        Shared IntelliJ IDEA settings (personal settings are not in Git)
 
 ## Versions
 | Version | Tag | Date | Summary |
