@@ -15,8 +15,8 @@ import timetable.scheduling.Timetable;
 
 /**
  * ConsoleMenu shows the main menu and does what the user chooses.
- * Status: the options 1 (load input data) and 2 (generate timetable) work.
- * The options 3 to 8 only show a message. They are planned for code-v4 to code-v6.
+ * Status: the options 1 to 5 work (load, generate and the three views).
+ * The options 6 to 8 only show a message. They are planned for code-v5 and code-v6.
  */
 public class ConsoleMenu {
 
@@ -145,6 +145,15 @@ public class ConsoleMenu {
         }
     }
 
+    // Prints a message and returns false if the timetable is not made yet (option 2).
+    private boolean isTimetableReady() {
+        if (timetable == null) {
+            System.out.println("Please generate the timetable first (option 2).");
+            return false;
+        }
+        return true;
+    }
+
     // Shows a message for a menu option that does not work in this version.
     // Example: showNotImplemented("Load input data", "code-v2")
     private void showNotImplemented(String optionName, String plannedVersion) {
@@ -254,21 +263,43 @@ public class ConsoleMenu {
 
     // Option 3: shows the weekly table of one year group.
     private void viewYearTimetable() {
-        showNotImplemented("View timetable by year group", "code-v4");
+        if (!isTimetableReady()) {
+            return;
+        }
+
+        int year = readNumber("Which year group (1-4)? ");
+        if (year < 1 || year > 4) {
+            System.out.println("Invalid year group. Please type a number from 1 to 4.");
+            return;
+        }
+
+        System.out.println();
+        System.out.println(exporter.makeYearText(timetable, year));
     }
 
     // ---------- Option 4 ----------
 
     // Option 4: lists all sessions that have a time and a room.
     private void viewScheduledSessions() {
-        showNotImplemented("View all scheduled sessions", "code-v4");
+        if (!isTimetableReady()) {
+            return;
+        }
+
+        System.out.println();
+        System.out.println(exporter.makeScheduledList(timetable));
     }
 
     // ---------- Option 5 ----------
 
-    // Option 5: lists all sessions that do NOT have a time and a room, and the soft-constraint warnings.
+    // Option 5: lists all sessions that do NOT have a time and a room.
     private void viewUnscheduledSessions() {
-        showNotImplemented("View unscheduled sessions and warnings", "code-v4");
+        if (!isTimetableReady()) {
+            return;
+        }
+
+        System.out.println();
+        System.out.println(exporter.makeUnscheduledList(timetable));
+        System.out.println("(The soft-constraint warnings are planned for code-v5.)");
     }
 
     // ---------- Option 6 ----------
