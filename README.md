@@ -77,7 +77,7 @@ Generated files will be saved in output/: the timetable summary and the classroo
 | Version | Tag | Date | Summary |
 | --- | --- | --- | --- |
 | Code v1 | code-v1 | 07.11.2026 | Project skeleton and main menu |
-| Code v2 | code-v2 | 28.11.26 | Input file processing and object management |
+| Code v2 | code-v2 | 29.11.26 | Input file processing and object management |
 | Code v3 | code-v3 | 29.11.26 | Initial automatic scheduling algorithm and conflict detection |
 | Code v4 | code-v4 | planned (Week 10) | Working core scheduling functionality (Checkpoint 2) |
 | Code v5 | code-v5 | planned (Week 11) | Additional constraints, special requests, timetable modification |
