@@ -29,11 +29,14 @@ We work together on all parts. The table shows who starts a part; the other memb
 
 The split of every code version is written in its release note. Each member writes code and documentation.
 
-## 4. Code review before a version tag
-- We pull before we start, commit small steps with clear messages and pull again before we push.
+## 4. Branches, pull requests and code review
+- Nobody pushes to `main` directly. The GitHub rule on `main` ("Require a pull request before merging", with "Block force pushes" and "Restrict deletions") rejects a direct push.
+- Each member works on their own branch: Arda on `feature-arda`, Emre on `feature-emre`. A branch starts from the newest `main` (`git switch main`, `git pull`, `git switch -c feature-arda`) and is made again from `main` after every merge.
+- We commit small steps with clear messages (with the FR, HC or BUG number when there is one) and push the branch, not `main` (`git push -u origin feature-arda`).
+- Every change of `main` goes through a Pull Request on GitHub. The other member reads every changed line on the "Files changed" page, asks questions as comments on the lines, compiles and runs the branch on their own computer, and then approves. Emre merges the Pull Request after the approval ("Create a merge commit"); the commits keep their author, so the history shows the work of both members.
 - Before a `code-vN` tag each member compiles and runs the other member's changes from the terminal and can explain them.
-- We tag only after both members have run the program from the terminal.
-- Tags are pushed one by one (`git push origin code-vN`).
+- We tag only after both members have run the program from the terminal, and only on `main` after the last Pull Request of the version is merged.
+- Tags are pushed one by one (`git push origin code-vN`); the tags `code-v*` and `final` are locked on GitHub (no move, no delete).
 
 ## 5. If one member cannot work for a week
 - Tell the partner as early as possible.
