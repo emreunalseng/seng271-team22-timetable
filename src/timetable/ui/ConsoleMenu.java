@@ -15,8 +15,8 @@ import timetable.scheduling.Timetable;
 
 /**
  * ConsoleMenu shows the main menu and does what the user chooses.
- * Status: option 1 (load input data) works.
- * The options 2 to 8 only show a message. They are planned for code-v3 to code-v6.
+ * Status: the options 1 (load input data) and 2 (generate timetable) work.
+ * The options 3 to 8 only show a message. They are planned for code-v4 to code-v6.
  */
 public class ConsoleMenu {
 
@@ -217,9 +217,37 @@ public class ConsoleMenu {
 
     // ---------- Option 2 ----------
 
-    // Option 2: runs the scheduler and shows the result of every session, the warnings and a summary.
+    // Option 2: runs the scheduler and shows the result of every session and a summary.
     private void generateTimetable() {
-        showNotImplemented("Generate timetable automatically", "code-v3");
+        if (!dataLoaded) {
+            System.out.println("Please load the input data first (option 1).");
+            return;
+        }
+
+        scheduler = new Scheduler(dataLoader.getCourses(), dataLoader.getRooms(), dataLoader.getRequests());
+        scheduler.generate();
+        timetable = scheduler.getTimetable();
+        checker = scheduler.getChecker();
+
+        System.out.println();
+        System.out.println("=== AUTOMATIC TIMETABLE GENERATION ===");
+        ArrayList<Session> sessions = timetable.getSessions();
+        for (int i = 0; i < sessions.size(); i++) {
+            if (sessions.get(i).isScheduled()) {
+                System.out.println("   [OK]   " + sessions.get(i));
+            } else {
+                System.out.println("   [FAIL] " + sessions.get(i));
+            }
+        }
+
+        // The soft-constraint warnings ([WARN] lines) are planned for code-v5.
+
+        System.out.println();
+        System.out.println("--------------------------------------------------");
+        System.out.println("SUMMARY Total sessions: " + sessions.size()
+                + " | Scheduled: " + timetable.getScheduledSessions().size()
+                + " | Unscheduled: " + timetable.getUnscheduledSessions().size());
+        System.out.println("--------------------------------------------------");
     }
 
     // ---------- Option 3 ----------
