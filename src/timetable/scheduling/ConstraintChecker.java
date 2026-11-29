@@ -24,9 +24,9 @@ import timetable.model.TimeSlot;
  *
  * The same checker can be used for the automatic scheduling and for a manual change.
  *
- * Status: only the structure: every rule has its method declaration.
- * The checks are planned for code-v3 (HC-01 to HC-04), code-v4 (HC-05, HC-06)
- * and code-v5 (HC-07 to HC-11 and the soft rules).
+ * Status: HC-01 to HC-04 are checked.
+ * HC-05 and HC-06 are planned for code-v4; HC-07 to HC-11 and the soft rules
+ * for code-v5. A rule that is not implemented yet always answers "no problem".
  */
 public class ConstraintChecker {
 
@@ -55,17 +55,55 @@ public class ConstraintChecker {
         return problemReason;
     }
 
+    // Saves the problem and returns false. All check methods use it when a rule is broken.
+    private boolean fail(String code, String reason) {
+        problemCode = code;
+        problemReason = reason;
+        return false;
+    }
+
     // ---------- Groups of rules ----------
 
     // Checks all TIME rules for a session at a time. Returns true if all are OK.
     public boolean checkTimeRules(Session session, TimeSlot slot) {
-        // Planned for code-v3: the rules are not checked yet, so the answer is always "no problem".
+        if (!checkWorkingHours(slot)) {
+            return false;
+        }
+        if (!checkFixedTime(session, slot)) {
+            return false;
+        }
+        if (!checkInstructorConflict(session, slot)) {
+            return false;
+        }
+        if (!checkYearGroupConflict(session, slot)) {
+            return false;
+        }
+        if (!checkInstructorAvailability(session, slot)) {
+            return false;
+        }
+        if (!checkBlockedTime(session, slot)) {
+            return false;
+        }
         return true;
     }
 
     // Checks all ROOM rules for a session in a room at a time. Returns true if all are OK.
     public boolean checkRoomRules(Session session, TimeSlot slot, Room room) {
-        // Planned for code-v3: the rules are not checked yet, so the answer is always "no problem".
+        if (!checkRequiredRoom(session, room)) {
+            return false;
+        }
+        if (!checkRoomType(session, room)) {
+            return false;
+        }
+        if (!checkRoomCapacity(session, room)) {
+            return false;
+        }
+        if (!checkRoomAvailability(room, slot)) {
+            return false;
+        }
+        if (!checkRoomConflict(session, slot, room)) {
+            return false;
+        }
         return true;
     }
 
@@ -73,25 +111,55 @@ public class ConstraintChecker {
 
     // HC-01: An instructor cannot teach two sessions at the same time.
     public boolean checkInstructorConflict(Session session, TimeSlot slot) {
-        // Planned for code-v3: this rule is not checked yet, so the answer is always "no problem".
+        for (int i = 0; i < timetable.getSessions().size(); i++) {
+            Session other = timetable.getSessions().get(i);
+            // Look only at OTHER sessions that are already placed.
+            if (other != session && other.isScheduled()) {
+                boolean sameInstructor = other.getInstructor().getId().equals(session.getInstructor().getId());
+                if (sameInstructor && other.getTimeSlot().overlaps(slot)) {
+                    return fail("HC-01", session.getInstructor().getName() + " already teaches "
+                            + other.getId() + " at " + other.getTimeSlot());
+                }
+            }
+        }
         return true;
     }
 
     // HC-02: A room cannot be used by two sessions at the same time.
     public boolean checkRoomConflict(Session session, TimeSlot slot, Room room) {
-        // Planned for code-v3: this rule is not checked yet, so the answer is always "no problem".
+        for (int i = 0; i < timetable.getSessions().size(); i++) {
+            Session other = timetable.getSessions().get(i);
+            if (other != session && other.isScheduled()) {
+                boolean sameRoom = other.getRoom().getId().equals(room.getId());
+                if (sameRoom && other.getTimeSlot().overlaps(slot)) {
+                    return fail("HC-02", "Room " + room.getId() + " is used by "
+                            + other.getId() + " at " + other.getTimeSlot());
+                }
+            }
+        }
         return true;
     }
 
     // HC-03: Sessions of the same year group cannot overlap.
     public boolean checkYearGroupConflict(Session session, TimeSlot slot) {
-        // Planned for code-v3: this rule is not checked yet, so the answer is always "no problem".
+        for (int i = 0; i < timetable.getSessions().size(); i++) {
+            Session other = timetable.getSessions().get(i);
+            if (other != session && other.isScheduled()) {
+                boolean sameYear = other.getYearGroup() == session.getYearGroup();
+                if (sameYear && other.getTimeSlot().overlaps(slot)) {
+                    return fail("HC-03", "Year " + session.getYearGroup() + " already has "
+                            + other.getId() + " at " + other.getTimeSlot());
+                }
+            }
+        }
         return true;
     }
 
     // HC-04: Sessions must be between 09:00 and 17:00, Monday to Friday.
     public boolean checkWorkingHours(TimeSlot slot) {
-        // Planned for code-v3: this rule is not checked yet, so the answer is always "no problem".
+        if (!slot.isInWorkingHours()) {
+            return fail("HC-04", slot + " is outside the working hours (Mon-Fri, 09:00-17:00)");
+        }
         return true;
     }
 
