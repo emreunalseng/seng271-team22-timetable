@@ -12,9 +12,6 @@ import timetable.model.Session;
  *   - Which sessions are placed?
  *   - Which sessions are not placed?
  *   - Which session is in this year group at this day and hour?
- *
- * Status: only the structure (the list, the constructor and the method declarations).
- * The methods are planned for code-v3.
  */
 public class Timetable {
 
@@ -31,7 +28,16 @@ public class Timetable {
     // A course with theory hours gives a THEORY session (-T).
     // A course with lab hours gives a LAB session (-L).
     public void createSessions(ArrayList<Course> courses) {
-        // Planned for code-v3: this method is not implemented yet.
+        sessions.clear();
+        for (int i = 0; i < courses.size(); i++) {
+            Course course = courses.get(i);
+            if (course.hasTheory()) {
+                sessions.add(new Session(course, Session.THEORY));
+            }
+            if (course.hasLab()) {
+                sessions.add(new Session(course, Session.LAB));
+            }
+        }
     }
 
     // ---------- Getting sessions ----------
@@ -43,32 +49,56 @@ public class Timetable {
 
     // Returns only the sessions that have a time and a room.
     public ArrayList<Session> getScheduledSessions() {
-        // Planned for code-v3: this method is not implemented yet.
-        return new ArrayList<Session>();
+        ArrayList<Session> result = new ArrayList<Session>();
+        for (int i = 0; i < sessions.size(); i++) {
+            if (sessions.get(i).isScheduled()) {
+                result.add(sessions.get(i));
+            }
+        }
+        return result;
     }
 
     // Returns only the sessions that do NOT have a time and a room.
     public ArrayList<Session> getUnscheduledSessions() {
-        // Planned for code-v3: this method is not implemented yet.
-        return new ArrayList<Session>();
+        ArrayList<Session> result = new ArrayList<Session>();
+        for (int i = 0; i < sessions.size(); i++) {
+            if (!sessions.get(i).isScheduled()) {
+                result.add(sessions.get(i));
+            }
+        }
+        return result;
     }
 
     // Returns the sessions of one year group (placed and not placed).
     public ArrayList<Session> getSessionsOfYear(int year) {
-        // Planned for code-v3: this method is not implemented yet.
-        return new ArrayList<Session>();
+        ArrayList<Session> result = new ArrayList<Session>();
+        for (int i = 0; i < sessions.size(); i++) {
+            if (sessions.get(i).getYearGroup() == year) {
+                result.add(sessions.get(i));
+            }
+        }
+        return result;
     }
 
     // Finds a session by its name, for example "SENG101-L". Returns null if there is no such session.
     public Session findSession(String sessionId) {
-        // Planned for code-v3: this method is not implemented yet.
+        for (int i = 0; i < sessions.size(); i++) {
+            if (sessions.get(i).getId().equalsIgnoreCase(sessionId)) {
+                return sessions.get(i);
+            }
+        }
         return null;
     }
 
     // Finds the other session of the same course: the lab of a theory session, or the theory of a lab session.
     // Returns null if the course has only one session.
     public Session findPartner(Session session) {
-        // Planned for code-v3: this method is not implemented yet.
+        for (int i = 0; i < sessions.size(); i++) {
+            Session other = sessions.get(i);
+            if (other != session && other.getCourse() == session.getCourse()) {
+                return other;
+            }
+        }
         return null;
     }
 
@@ -77,7 +107,16 @@ public class Timetable {
     // Returns null if year 2 has nothing at that time.
     // (Rule HC-03 says a year group has no overlapping sessions, so there is at most one.)
     public Session findSessionAt(int year, String day, int hour) {
-        // Planned for code-v3: this method is not implemented yet.
+        for (int i = 0; i < sessions.size(); i++) {
+            Session session = sessions.get(i);
+            if (session.isScheduled() && session.getYearGroup() == year) {
+                if (session.getTimeSlot().getDay().equals(day)
+                        && session.getTimeSlot().getStartHour() <= hour
+                        && hour < session.getTimeSlot().getEndHour()) {
+                    return session;
+                }
+            }
+        }
         return null;
     }
 }
