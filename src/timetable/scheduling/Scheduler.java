@@ -12,17 +12,21 @@ import timetable.model.TimeSlot;
  * Scheduler builds the timetable with a simple "greedy" algorithm.
  * Greedy means: for every session we choose ONE place and never move it again.
  *
- * Status (the first version of the algorithm):
+ * Status (the working core algorithm):
  *   1. Make the sessions from the courses.
  *   2. For every session, look at EVERY day, start hour and room (in this order).
  *      The FIRST place that passes the hard rules of this version is used.
- *   3. If nothing works, the session stays unscheduled.
+ *   3. If nothing works, the session stays unscheduled with the label
+ *        NO ROOM     (a valid time exists, but no suitable room), or
+ *        CONSTRAINT  (no valid time because of the hard rules).
  *
  * Planned for the next versions:
- *   code-v4: the labels NO ROOM and CONSTRAINT with a clear reason (markNoRoom).
  *   code-v5: sessions with a MANDATORY fixed time first (placeFixedSession), and the place
  *            with the FEWEST soft-rule warnings instead of the first place.
  *   code-v6: findFreeTimeSlot() for the classroom request e-mail.
+ *
+ * This simple algorithm does not always find the best timetable.
+ * A session can fail even if a better timetable exists (we never move placed sessions).
  */
 public class Scheduler {
 
@@ -74,7 +78,8 @@ public class Scheduler {
     // In this version the FIRST valid place is used.
     private void placeNormalSession(Session session) {
         int hours = session.getHours();
-        String lastCode = "";             // the last problem we saw
+        boolean validTimeFound = false;   // did at least one time pass all time rules?
+        String lastCode = "";             // the last time problem we saw
         String lastReason = "";
 
         // Loop 1: the days (Monday to Friday).
@@ -91,12 +96,11 @@ public class Scheduler {
                     lastReason = checker.getProblemReason();
                     continue;   // this time is not possible, go to the next time
                 }
+                validTimeFound = true;
 
                 // Loop 3 (inside findBestRoom): the rooms.
                 Room room = findBestRoom(session, slot);
                 if (room == null) {
-                    lastCode = checker.getProblemCode();
-                    lastReason = checker.getProblemReason();
                     continue;   // the time is fine, but there is no room
                 }
 
@@ -106,9 +110,13 @@ public class Scheduler {
             }
         }
 
-        // Nothing worked.
-        session.markUnscheduled(Session.CONSTRAINT, lastCode,
-                "No valid day, time and room found. Last problem: " + lastReason);
+        // Nothing worked. Why?
+        if (validTimeFound) {
+            markNoRoom(session);
+        } else {
+            session.markUnscheduled(Session.CONSTRAINT, lastCode,
+                    "No valid day and time found. Last problem: " + lastReason);
+        }
     }
 
     // Loop 3: the rooms. Returns the first room that passes all room rules.
@@ -136,6 +144,31 @@ public class Scheduler {
 
     // Marks a session as NO ROOM and writes the best reason we can find.
     private void markNoRoom(Session session) {
-        // Planned for code-v4: this method is not implemented yet.
+        // Look at all rooms: is there a room of the right type? Is one big enough?
+        String neededType = session.getRequiredRoomType();
+        String typeName = "classroom";
+        if (neededType.equals(Room.LABORATORY)) {
+            typeName = "laboratory";
+        }
+        boolean typeExists = false;
+        boolean bigEnough = false;
+        for (int i = 0; i < rooms.size(); i++) {
+            if (rooms.get(i).getType().equals(neededType)) {
+                typeExists = true;
+                if (rooms.get(i).canHold(session.getStudentCount())) {
+                    bigEnough = true;
+                }
+            }
+        }
+
+        if (!typeExists) {
+            session.markUnscheduled(Session.NO_ROOM, "HC-06", "There is no " + typeName);
+        } else if (!bigEnough) {
+            session.markUnscheduled(Session.NO_ROOM, "HC-05",
+                    "No " + typeName + " with capacity >= " + session.getStudentCount());
+        } else {
+            session.markUnscheduled(Session.NO_ROOM, "HC-02",
+                    "All suitable rooms are busy or closed at the possible times");
+        }
     }
 }
