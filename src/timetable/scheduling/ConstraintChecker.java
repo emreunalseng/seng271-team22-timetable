@@ -24,9 +24,9 @@ import timetable.model.TimeSlot;
  *
  * The same checker can be used for the automatic scheduling and for a manual change.
  *
- * Status: HC-01 to HC-04 are checked.
- * HC-05 and HC-06 are planned for code-v4; HC-07 to HC-11 and the soft rules
- * for code-v5. A rule that is not implemented yet always answers "no problem".
+ * Status: HC-01 to HC-06 are checked.
+ * HC-07 to HC-11 and the soft rules are planned for code-v5.
+ * A rule that is not implemented yet always answers "no problem".
  */
 public class ConstraintChecker {
 
@@ -165,13 +165,19 @@ public class ConstraintChecker {
 
     // HC-05: The room must have enough seats for the students.
     public boolean checkRoomCapacity(Session session, Room room) {
-        // Planned for code-v4: this rule is not checked yet, so the answer is always "no problem".
+        if (!room.canHold(session.getStudentCount())) {
+            return fail("HC-05", "Room " + room.getId() + " has " + room.getCapacity()
+                    + " seats, but " + session.getStudentCount() + " students need a seat");
+        }
         return true;
     }
 
     // HC-06: The room type must match the session (theory = classroom, lab = laboratory).
     public boolean checkRoomType(Session session, Room room) {
-        // Planned for code-v4: this rule is not checked yet, so the answer is always "no problem".
+        if (!room.getType().equals(session.getRequiredRoomType())) {
+            return fail("HC-06", "Room " + room.getId() + " is a " + room.getType()
+                    + ", but " + session.getId() + " needs a " + session.getRequiredRoomType());
+        }
         return true;
     }
 
