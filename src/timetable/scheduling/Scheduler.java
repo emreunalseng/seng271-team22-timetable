@@ -12,23 +12,31 @@ import timetable.model.TimeSlot;
  * Scheduler builds the timetable with a simple "greedy" algorithm.
  * Greedy means: for every session we choose ONE place and never move it again.
  *
- * Status (the working core algorithm):
+ * The steps:
  *   1. Make the sessions from the courses.
- *   2. For every session, look at EVERY day, start hour and room (in this order).
- *      The FIRST place that passes the hard rules of this version is used.
- *   3. If nothing works, the session stays unscheduled with the label
+ *   2. FIRST process the sessions with a MANDATORY fixed time (only that time is tried).
+ *   3. THEN process all other sessions:
+ *        a) If the session has a PREFERRED time, try that time first.
+ *        b) Otherwise look at EVERY day, start hour and room (in this order).
+ *           Only places that pass all HARD rules are possible.
+ *           Among them we take the one with the FEWEST soft-rule warnings.
+ *           If two places have the same number of warnings, the first one wins.
+ *   4. If nothing works, the session stays unscheduled with the label
  *        NO ROOM     (a valid time exists, but no suitable room), or
  *        CONSTRAINT  (no valid time because of the hard rules).
  *
- * Planned for the next versions:
- *   code-v5: sessions with a MANDATORY fixed time first (placeFixedSession), and the place
- *            with the FEWEST soft-rule warnings instead of the first place.
- *   code-v6: findFreeTimeSlot() for the classroom request e-mail.
- *
  * This simple algorithm does not always find the best timetable.
  * A session can fail even if a better timetable exists (we never move placed sessions).
+ *
+ * Status: the whole algorithm works.
+ * Only findFreeTimeSlot() (for the classroom request e-mail) is planned for code-v6.
  */
 public class Scheduler {
+
+    // The three possible results when we try one time for one session.
+    private static final int PLACED = 0;         // the session got a time and a room
+    private static final int TIME_PROBLEM = 1;   // the time breaks a time rule
+    private static final int ROOM_PROBLEM = 2;   // the time is fine, but no room is possible
 
     private ArrayList<Course> courses;
     private ArrayList<Room> rooms;
@@ -59,25 +67,77 @@ public class Scheduler {
 
     // Makes the timetable. You can call it again to start from the beginning.
     public void generate() {
+        // Step 0: LAB_BEFORE_THEORY requests switch off the rule SC-01 for a course.
+        applyLabBeforeTheoryRequests();
+
         // Step 1: make the sessions.
         timetable.createSessions(courses);
         ArrayList<Session> sessions = timetable.getSessions();
 
-        // Step 2: place the sessions one by one, in the order of courses.csv.
+        // Step 2: sessions with a MANDATORY fixed time first.
         for (int i = 0; i < sessions.size(); i++) {
-            placeNormalSession(sessions.get(i));
+            Session session = sessions.get(i);
+            if (checker.findFixedTimeRequest(session) != null) {
+                placeFixedSession(session);
+            }
+        }
+
+        // Step 3: all other sessions (the ones with no result yet).
+        for (int i = 0; i < sessions.size(); i++) {
+            Session session = sessions.get(i);
+            if (session.getStatus().equals(Session.NOT_SCHEDULED)) {
+                placeNormalSession(session);
+            }
+        }
+    }
+
+    // For every LAB_BEFORE_THEORY request, the lab of that course may be before the theory.
+    private void applyLabBeforeTheoryRequests() {
+        for (int i = 0; i < requests.size(); i++) {
+            SpecialRequest request = requests.get(i);
+            if (request.getType().equals(SpecialRequest.LAB_BEFORE_THEORY)) {
+                for (int j = 0; j < courses.size(); j++) {
+                    if (courses.get(j).getCode().equalsIgnoreCase(request.getTarget())) {
+                        courses.get(j).setLabMayPrecedeTheory(true);
+                    }
+                }
+            }
         }
     }
 
     // Places a session that has a MANDATORY fixed time. Only this one time is tried.
     private void placeFixedSession(Session session) {
-        // Planned for code-v5: this method is not implemented yet.
+        TimeSlot fixed = checker.findFixedTimeRequest(session).getTimeSlot();
+        // We make a copy of the time, so the request and the session do not share one object.
+        TimeSlot slot = new TimeSlot(fixed.getDay(), fixed.getStartHour(), fixed.getEndHour());
+
+        int result = tryPlaceAt(session, slot);
+        if (result == TIME_PROBLEM) {
+            // A hard rule (for example HC-07) does not allow the fixed time.
+            session.markUnscheduled(Session.CONSTRAINT, checker.getProblemCode(),
+                    "Fixed time " + slot + " is not possible: " + checker.getProblemReason());
+        } else if (result == ROOM_PROBLEM) {
+            markNoRoom(session);
+        }
     }
 
     // Places a normal session. We look at the days, the hours and (inside findBestRoom) the rooms.
-    // In this version the FIRST valid place is used.
     private void placeNormalSession(Session session) {
         int hours = session.getHours();
+
+        // First try the PREFERRED time, if the session has one.
+        SpecialRequest preferredRequest = checker.findPreferredTimeRequest(session);
+        if (preferredRequest != null) {
+            TimeSlot preferred = preferredRequest.getTimeSlot();
+            TimeSlot preferredSlot = new TimeSlot(preferred.getDay(), preferred.getStartHour(), preferred.getEndHour());
+            if (tryPlaceAt(session, preferredSlot) == PLACED) {
+                return;
+            }
+        }
+
+        TimeSlot bestSlot = null;         // the best place we found until now
+        Room bestRoom = null;
+        int bestWarnings = 0;             // how many warnings the best place has
         boolean validTimeFound = false;   // did at least one time pass all time rules?
         String lastCode = "";             // the last time problem we saw
         String lastReason = "";
@@ -104,10 +164,20 @@ public class Scheduler {
                     continue;   // the time is fine, but there is no room
                 }
 
-                // This place is possible. The first valid place is used.
-                session.assign(slot, room);
-                return;
+                // This place is possible. Is it better than the best place until now?
+                int warningCount = checker.checkSoftRules(session, slot, room).size();
+                if (bestSlot == null || warningCount < bestWarnings) {
+                    bestSlot = slot;
+                    bestRoom = room;
+                    bestWarnings = warningCount;
+                }
             }
+        }
+
+        // Use the best place, if we found one.
+        if (bestSlot != null) {
+            session.assign(bestSlot, bestRoom);
+            return;
         }
 
         // Nothing worked. Why?
@@ -119,16 +189,40 @@ public class Scheduler {
         }
     }
 
-    // Loop 3: the rooms. Returns the first room that passes all room rules.
+    // Tries to place a session at ONE time. Returns PLACED, TIME_PROBLEM or ROOM_PROBLEM.
+    private int tryPlaceAt(Session session, TimeSlot slot) {
+        // First the time rules.
+        if (!checker.checkTimeRules(session, slot)) {
+            return TIME_PROBLEM;
+        }
+        // Then look for a room.
+        Room room = findBestRoom(session, slot);
+        if (room == null) {
+            return ROOM_PROBLEM;
+        }
+        // Everything is OK: place the session.
+        session.assign(slot, room);
+        return PLACED;
+    }
+
+    // Loop 3: the rooms. Returns the room that passes all room rules and has the fewest warnings
+    // (so the PREFERRED room of the session wins). If two rooms are equal, the first one wins.
     // Returns null if no room passes the room rules.
     private Room findBestRoom(Session session, TimeSlot slot) {
+        Room bestRoom = null;
+        int bestWarnings = 0;
+
         for (int i = 0; i < rooms.size(); i++) {
             Room room = rooms.get(i);
             if (checker.checkRoomRules(session, slot, room)) {
-                return room;
+                int warningCount = checker.checkSoftRules(session, slot, room).size();
+                if (bestRoom == null || warningCount < bestWarnings) {
+                    bestRoom = room;
+                    bestWarnings = warningCount;
+                }
             }
         }
-        return null;
+        return bestRoom;
     }
 
     // ---------- Helper for the classroom request (option 7) ----------
@@ -144,6 +238,14 @@ public class Scheduler {
 
     // Marks a session as NO ROOM and writes the best reason we can find.
     private void markNoRoom(Session session) {
+        // A mandatory room request is the reason, if there is one.
+        String requiredRoomId = checker.getRequiredRoomId(session);
+        if (requiredRoomId != null) {
+            session.markUnscheduled(Session.NO_ROOM, "HC-11",
+                    "Required room " + requiredRoomId + " cannot be used (wrong type, too small, closed or busy)");
+            return;
+        }
+
         // Look at all rooms: is there a room of the right type? Is one big enough?
         String neededType = session.getRequiredRoomType();
         String typeName = "classroom";

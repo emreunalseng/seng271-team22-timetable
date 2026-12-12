@@ -15,8 +15,8 @@ import timetable.scheduling.Timetable;
 
 /**
  * ConsoleMenu shows the main menu and does what the user chooses.
- * Status: the options 1 to 5 work (load, generate and the three views).
- * The options 6 to 8 only show a message. They are planned for code-v5 and code-v6.
+ * Status: the options 1 to 6 work.
+ * The options 7 and 8 only show a message. They are planned for code-v6.
  */
 public class ConsoleMenu {
 
@@ -145,6 +145,38 @@ public class ConsoleMenu {
         }
     }
 
+    // Shows a question and reads an hour. "13:00" and "13" both give 13.
+    // Returns -1 if the text is not an hour.
+    private int readHour(String question) {
+        System.out.print(question);
+        String text = readLine();
+
+        String[] parts = text.split(":");
+        if (parts.length > 2) {
+            return -1;
+        }
+        if (parts.length == 2 && !parts[1].equals("00")) {
+            return -1;   // we only use full hours
+        }
+
+        try {
+            int hour = Integer.parseInt(parts[0]);
+            if (hour < 0) {
+                return -1;
+            }
+            return hour;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    // Shows a question and returns true if the user types "y" (or "Y").
+    private boolean askYesNo(String question) {
+        System.out.print(question);
+        String text = readLine();
+        return text.equalsIgnoreCase("y");
+    }
+
     // Prints a message and returns false if the timetable is not made yet (option 2).
     private boolean isTimetableReady() {
         if (timetable == null) {
@@ -226,7 +258,7 @@ public class ConsoleMenu {
 
     // ---------- Option 2 ----------
 
-    // Option 2: runs the scheduler and shows the result of every session and a summary.
+    // Option 2: runs the scheduler and shows the result of every session, the warnings and a summary.
     private void generateTimetable() {
         if (!dataLoaded) {
             System.out.println("Please load the input data first (option 1).");
@@ -249,13 +281,18 @@ public class ConsoleMenu {
             }
         }
 
-        // The soft-constraint warnings ([WARN] lines) are planned for code-v5.
+        // The soft-constraint warnings.
+        ArrayList<String> warnings = checker.findAllWarnings();
+        for (int i = 0; i < warnings.size(); i++) {
+            System.out.println("   [WARN] " + warnings.get(i));
+        }
 
         System.out.println();
         System.out.println("--------------------------------------------------");
         System.out.println("SUMMARY Total sessions: " + sessions.size()
                 + " | Scheduled: " + timetable.getScheduledSessions().size()
-                + " | Unscheduled: " + timetable.getUnscheduledSessions().size());
+                + " | Unscheduled: " + timetable.getUnscheduledSessions().size()
+                + " | Warnings: " + warnings.size());
         System.out.println("--------------------------------------------------");
     }
 
@@ -291,7 +328,7 @@ public class ConsoleMenu {
 
     // ---------- Option 5 ----------
 
-    // Option 5: lists all sessions that do NOT have a time and a room.
+    // Option 5: lists all sessions that do NOT have a time and a room, and the soft-constraint warnings.
     private void viewUnscheduledSessions() {
         if (!isTimetableReady()) {
             return;
@@ -299,14 +336,83 @@ public class ConsoleMenu {
 
         System.out.println();
         System.out.println(exporter.makeUnscheduledList(timetable));
-        System.out.println("(The soft-constraint warnings are planned for code-v5.)");
+        System.out.println(exporter.makeWarningList(checker.findAllWarnings()));
     }
 
     // ---------- Option 6 ----------
 
     // Option 6: the user chooses a placed session and then moves it or removes it.
     private void modifyAssignment() {
-        showNotImplemented("Modify / remove an assignment", "code-v5");
+        if (!isTimetableReady()) {
+            return;
+        }
+
+        System.out.println();
+        System.out.println("=== MODIFY / REMOVE AN ASSIGNMENT ===");
+
+        ArrayList<Session> scheduled = timetable.getScheduledSessions();
+        if (scheduled.size() == 0) {
+            System.out.println("No session is scheduled, so there is nothing to modify.");
+            return;
+        }
+
+        System.out.println("Scheduled sessions:");
+        for (int i = 0; i < scheduled.size(); i++) {
+            System.out.println("   " + scheduled.get(i));
+        }
+
+        System.out.print("Session to modify: ");
+        String sessionId = readLine();
+        Session session = timetable.findSession(sessionId);
+        if (session == null || !session.isScheduled()) {
+            System.out.println("\"" + sessionId + "\" is not in the list of scheduled sessions.");
+            return;
+        }
+
+        System.out.println("Current assignment: " + session.getTimeSlot() + ", " + session.getRoom().getId());
+        System.out.println("What do you want to do?");
+        System.out.println(" 1. Move it to a new day, time and room");
+        System.out.println(" 2. Remove the assignment");
+        System.out.println(" 0. Cancel");
+        int action = readNumber("Your choice: ");
+
+        if (action == 1) {
+            moveSession(session);
+        } else if (action == 2) {
+            removeSession(session);
+        } else {
+            System.out.println("Cancelled. Nothing was changed.");
+        }
+    }
+
+    // Asks for a new day, time and room, and tries the change. The user can try again after a problem.
+    private void moveSession(Session session) {
+        boolean tryAgain = true;
+
+        while (tryAgain) {
+            System.out.print("New day (Mon-Fri): ");
+            String day = TimeSlot.fixDay(readLine());
+            int startHour = readHour("New start time (for example 13:00): ");
+            System.out.print("New room: ");
+            Room newRoom = dataLoader.findRoom(readLine());
+
+            if (TimeSlot.getDayIndex(day) == -1) {
+                System.out.println("Invalid day. Please type Mon, Tue, Wed, Thu or Fri.");
+            } else if (startHour == -1) {
+                System.out.println("Invalid start time. Please type an hour like 13:00.");
+            } else if (newRoom == null) {
+                System.out.println("Room not found. Please type a room code like B202.");
+            } else {
+                // The new session has the same length as before.
+                TimeSlot newSlot = new TimeSlot(day, startHour, startHour + session.getHours());
+                boolean changed = tryChange(session, newSlot, newRoom);
+                if (changed) {
+                    return;
+                }
+            }
+            tryAgain = askYesNo("Try another option? (y/n): ");
+        }
+        System.out.println("The current assignment is kept.");
     }
 
     // Checks a change and applies it if it is allowed. Returns true if the change was applied.
@@ -318,8 +424,56 @@ public class ConsoleMenu {
     //   4. Check the SOFT rules. If there are warnings: show them and ask the user.
     //   5. Apply the change, or put the old time and room back.
     private boolean tryChange(Session session, TimeSlot newSlot, Room newRoom) {
-        // Planned for code-v5: this method is not implemented yet.
+        // 1. Remember the old assignment.
+        TimeSlot oldSlot = session.getTimeSlot();
+        Room oldRoom = session.getRoom();
+
+        // 2. Take the session out of the timetable for a moment.
+        session.markUnscheduled(Session.NOT_SCHEDULED, "", "");
+
+        // 3. Check the hard rules (the same rules as the automatic scheduling).
+        System.out.println("Checking hard constraints...");
+        boolean hardOk = checker.checkTimeRules(session, newSlot);
+        if (hardOk) {
+            hardOk = checker.checkRoomRules(session, newSlot, newRoom);
+        }
+        if (!hardOk) {
+            System.out.println("   [X] " + checker.getProblemCode() + " " + checker.getProblemReason());
+            session.assign(oldSlot, oldRoom);   // put the old assignment back
+            System.out.println("Modification REJECTED. The current assignment is kept.");
+            return false;
+        }
+        System.out.println("   [OK] All hard constraints satisfied.");
+
+        // 4. Check the soft rules.
+        ArrayList<String> warnings = checker.checkSoftRules(session, newSlot, newRoom);
+        for (int i = 0; i < warnings.size(); i++) {
+            System.out.println("   [!] " + warnings.get(i));
+        }
+        boolean apply = true;
+        if (warnings.size() > 0) {
+            apply = askYesNo("Apply the change anyway? (y/n): ");
+        }
+
+        // 5. Apply the change, or put the old assignment back.
+        if (apply) {
+            session.assign(newSlot, newRoom);
+            System.out.println("Assignment updated: " + session);
+            return true;
+        }
+        session.assign(oldSlot, oldRoom);
+        System.out.println("The change was not applied. The current assignment is kept.");
         return false;
+    }
+
+    // Removes the assignment of a session (after the user says yes).
+    private void removeSession(Session session) {
+        if (askYesNo("Remove " + session.getId() + " from the timetable? (y/n): ")) {
+            session.remove();
+            System.out.println(session.getId() + " is now REMOVED. You can see it in option 5.");
+        } else {
+            System.out.println("Nothing was changed.");
+        }
     }
 
     // ---------- Option 7 ----------
