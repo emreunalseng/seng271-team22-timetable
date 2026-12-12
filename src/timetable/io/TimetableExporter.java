@@ -13,8 +13,7 @@ import timetable.scheduling.Timetable;
  * The menu prints the same texts on the screen. So the screen and the file always look the same.
  * The "make..." methods return a text. They do not print anything.
  *
- * Status: the weekly table and the two lists work.
- * The warning list is planned for code-v5 and the saving of files for code-v6.
+ * Status: all texts work. The saving of files is planned for code-v6.
  */
 public class TimetableExporter {
 
@@ -147,8 +146,14 @@ public class TimetableExporter {
 
     // Makes the list of the soft-constraint warnings.
     public String makeWarningList(ArrayList<String> warnings) {
-        // Planned for code-v5: this method is not implemented yet.
-        return "";
+        String text = "=== SOFT-CONSTRAINT WARNINGS ===\n";
+        if (warnings.size() == 0) {
+            return text + "No warnings.\n";
+        }
+        for (int i = 0; i < warnings.size(); i++) {
+            text = text + "- " + warnings.get(i) + "\n";
+        }
+        return text;
     }
 
     // ---------- Writing files ----------
