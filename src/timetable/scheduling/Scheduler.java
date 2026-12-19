@@ -27,9 +27,6 @@ import timetable.model.TimeSlot;
  *
  * This simple algorithm does not always find the best timetable.
  * A session can fail even if a better timetable exists (we never move placed sessions).
- *
- * Status: the whole algorithm works.
- * Only findFreeTimeSlot() (for the classroom request e-mail) is planned for code-v6.
  */
 public class Scheduler {
 
@@ -230,7 +227,15 @@ public class Scheduler {
     // Finds the first time where the instructor and the year group are both free
     // (all TIME rules pass). Returns null if there is no such time.
     public TimeSlot findFreeTimeSlot(Session session) {
-        // Planned for code-v6: this method is not implemented yet.
+        int hours = session.getHours();
+        for (int d = 0; d < TimeSlot.DAYS.length; d++) {
+            for (int hour = TimeSlot.FIRST_HOUR; hour + hours <= TimeSlot.LAST_HOUR; hour++) {
+                TimeSlot slot = new TimeSlot(TimeSlot.DAYS[d], hour, hour + hours);
+                if (checker.checkTimeRules(session, slot)) {
+                    return slot;
+                }
+            }
+        }
         return null;
     }
 
