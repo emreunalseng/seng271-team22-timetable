@@ -1,5 +1,10 @@
 package timetable.io;
 
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
 import timetable.model.Session;
@@ -12,8 +17,6 @@ import timetable.scheduling.Timetable;
  *
  * The menu prints the same texts on the screen. So the screen and the file always look the same.
  * The "make..." methods return a text. They do not print anything.
- *
- * Status: all texts work. The saving of files is planned for code-v6.
  */
 public class TimetableExporter {
 
@@ -162,15 +165,40 @@ public class TimetableExporter {
     // the list of scheduled sessions, the list of unscheduled sessions and the warnings.
     // Returns true if the file was saved.
     public boolean saveSummary(Timetable timetable, ArrayList<String> warnings, String folder) {
-        // Planned for code-v6: this method is not implemented yet.
-        return false;
+        String text = "DEPARTMENT COURSE TIMETABLE - SUMMARY\n";
+        text = text + "Software Engineering Department\n\n";
+
+        for (int year = 1; year <= 4; year++) {
+            text = text + makeYearText(timetable, year) + "\n";
+        }
+        text = text + makeScheduledList(timetable) + "\n";
+        text = text + makeUnscheduledList(timetable) + "\n";
+        text = text + makeWarningList(warnings) + "\n";
+        text = text + "SUMMARY Total sessions: " + timetable.getSessions().size()
+                + " | Scheduled: " + timetable.getScheduledSessions().size()
+                + " | Unscheduled: " + timetable.getUnscheduledSessions().size()
+                + " | Warnings: " + warnings.size() + "\n";
+
+        return writeTextFile(folder, SUMMARY_FILE_NAME, text);
     }
 
     // Writes a text into a file. The folder is created if it does not exist.
     // Returns true if the file was saved, and false if there was a problem (the program does not crash).
     public boolean writeTextFile(String folder, String fileName, String text) {
-        // Planned for code-v6: this method is not implemented yet.
-        return false;
+        File directory = new File(folder);
+        if (!directory.exists()) {
+            directory.mkdirs();
+        }
+
+        try {
+            BufferedWriter writer = new BufferedWriter(
+                    new FileWriter(folder + "/" + fileName, StandardCharsets.UTF_8));
+            writer.write(text);
+            writer.close();
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     // ---------- Small helper ----------
