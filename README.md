@@ -1,6 +1,9 @@
 # Department Course Timetable Management System
 
-A Java console application that builds the weekly course timetable of the Software Engineering Department from input files, checks the scheduling constraints and reports the sessions it cannot place. The program is developed in steps: the current code version is **Code v6** (output files, classroom requests and manual testing).
+A Java console application that builds the weekly course timetable of the Software Engineering Department from input files, checks the scheduling constraints and reports the sessions it cannot place. This is the **Final** version of the project. The code is **Code v6**; it was developed in six steps, from Code v1 to Code v6.
+
+## Demo Video
+[Watch the demo video](docs/video/demo-video.mp4) (4 minutes 34 seconds, narrated in Turkish). If the page does not play it, use **Download raw file** on that page.
 
 ## Team
 | Name | GitHub |
@@ -65,10 +68,13 @@ Generated files are saved in output/:
 | output/classroom_request_&lt;Course&gt;.txt | Option 7 | Classroom request e-mail draft for a `NO ROOM` session, for example `classroom_request_SENG201.txt` |
 | output/timetable_summary.txt | Option 8 | Weekly tables of the four year groups, scheduled and unscheduled sessions, warnings |
 
+The two files in this repository are sample outputs: they were made by the program with the files in `data/` (7 of 10 sessions scheduled, 2 `NO ROOM`, 1 `CONSTRAINT`).
+
 ## Repository Structure
     docs/requirements/   SRS versions
     docs/design/         SDD versions, diagram pictures and diagram source files (draw.io)
     docs/testing/        Test results
+    docs/video/          Demo video
     docs/checkpoints/    Checkpoint reports
     docs/team-agreement.md   Team agreement
     data/                Input files
@@ -83,20 +89,21 @@ Generated files are saved in output/:
 | Code v3 | code-v3 | 29.11.2026 | Initial automatic scheduling algorithm and conflict detection |
 | Code v4 | code-v4 | 29.11.2026 | Working core scheduling functionality (Checkpoint 2) |
 | Code v5 | code-v5 | 12.12.2026 | Additional constraints, special requests, timetable modification |
-| Code v6 | code-v6 | 19.12.2026 | Output, classroom requests, manual testing |
-| Final | final | planned (Week 13) | Final release (Checkpoint 3) |
+| Code v6 | code-v6 | 20.12.2026 | Output, classroom requests, manual testing |
+| Final | final | 20.12.2026 | Final release: final documents, test results and sample outputs (Checkpoint 3) |
 
 Every code version gets a Git tag and a release note on GitHub.
 
 ## Known Limitations
 - The classroom request file name uses only the course code, so a second request for the same course replaces the first file.
-- All tests are manual (no JUnit).
+- There are no automated unit tests (no JUnit). The 20 test cases and their results are in docs/testing/Test-Results.pdf.
 - Option 2 starts again from the beginning and forgets manual changes. A removed session comes back only with option 2.
 - The scheduling algorithm is greedy: it never moves a placed session, so a session can stay unscheduled even if another timetable exists (SDD, Section 6.5).
 
 ## Documents
-- SRS: docs/requirements/ (SRS-v1.pdf, SRS-v2.pdf)
-- SDD: docs/design/ (SDD-v1.pdf, SDD-v2.pdf; class-diagram and flowchart as PNG and draw.io files)
+- SRS: docs/requirements/ (SRS-v1.pdf, SRS-v2.pdf, SRS-final.pdf)
+- SDD: docs/design/ (SDD-v1.pdf, SDD-v2.pdf, SDD-final.pdf; class-diagram and flowchart as PNG and draw.io files)
 - Checkpoint reports: docs/checkpoints/Checkpoint-1-Report.pdf, Checkpoint-2-Report.pdf
 - Team agreement: docs/team-agreement.md
-- Test results: docs/testing/Test-Results.pdf (planned for Week 12)
+- Test results: docs/testing/Test-Results.pdf (20 test cases, run with Code v6)
+- Demo video: docs/video/demo-video.mp4
