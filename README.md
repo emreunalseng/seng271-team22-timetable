@@ -3,7 +3,7 @@
 A Java console application that builds the weekly course timetable of the Software Engineering Department from input files, checks the scheduling constraints and reports the sessions it cannot place. This is the **Final** version of the project. The code is **Code v6**; it was developed in six steps, from Code v1 to Code v6.
 
 ## Demo Video
-[Watch the demo video](docs/video/demo-video.mp4) (4 minutes 34 seconds, narrated in Turkish). If the page does not play it, use **Download raw file** on that page.
+[Watch the demo video on YouTube](https://youtu.be/wMZajJln5E0) (4 minutes 34 seconds, narrated in Turkish). No sign-in is needed. The same video is also in this repository: [docs/video/demo-video.mp4](docs/video/demo-video.mp4).
 
 ## Team
 | Name | GitHub |
@@ -106,4 +106,4 @@ Every code version gets a Git tag and a release note on GitHub.
 - Checkpoint reports: docs/checkpoints/Checkpoint-1-Report.pdf, Checkpoint-2-Report.pdf
 - Team agreement: docs/team-agreement.md
 - Test results: docs/testing/Test-Results.pdf (20 test cases, run with Code v6)
-- Demo video: docs/video/demo-video.mp4
+- Demo video: https://youtu.be/wMZajJln5E0 (the same file: docs/video/demo-video.mp4)
