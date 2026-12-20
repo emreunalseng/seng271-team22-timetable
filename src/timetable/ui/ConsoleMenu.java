@@ -3,6 +3,7 @@ package timetable.ui;
 import java.util.ArrayList;
 import java.util.Scanner;
 
+import timetable.io.ClassroomRequest;
 import timetable.io.DataLoader;
 import timetable.io.TimetableExporter;
 import timetable.model.Room;
@@ -15,8 +16,7 @@ import timetable.scheduling.Timetable;
 
 /**
  * ConsoleMenu shows the main menu and does what the user chooses.
- * Status: the options 1 to 6 work.
- * The options 7 and 8 only show a message. They are planned for code-v6.
+ * All options (1 to 8 and 0) work now.
  */
 public class ConsoleMenu {
 
@@ -184,14 +184,6 @@ public class ConsoleMenu {
             return false;
         }
         return true;
-    }
-
-    // Shows a message for a menu option that does not work in this version.
-    // Example: showNotImplemented("Load input data", "code-v2")
-    private void showNotImplemented(String optionName, String plannedVersion) {
-        System.out.println();
-        System.out.println("\"" + optionName + "\" is not implemented yet.");
-        System.out.println("This option is planned for " + plannedVersion + ".");
     }
 
     // ---------- Option 1 ----------
@@ -480,13 +472,80 @@ public class ConsoleMenu {
 
     // Option 7: makes an e-mail draft for a session that has NO ROOM.
     private void createClassroomRequest() {
-        showNotImplemented("Generate classroom request email", "code-v6");
+        if (!isTimetableReady()) {
+            return;
+        }
+
+        System.out.println();
+        System.out.println("=== CLASSROOM REQUEST ===");
+
+        // Collect the sessions with the problem type NO ROOM.
+        ArrayList<Session> noRoomSessions = new ArrayList<Session>();
+        ArrayList<Session> allSessions = timetable.getSessions();
+        for (int i = 0; i < allSessions.size(); i++) {
+            if (allSessions.get(i).getStatus().equals(Session.NO_ROOM)) {
+                noRoomSessions.add(allSessions.get(i));
+            }
+        }
+        if (noRoomSessions.size() == 0) {
+            System.out.println("There is no session without a suitable room.");
+            return;
+        }
+
+        System.out.println("Sessions without a suitable room:");
+        for (int i = 0; i < noRoomSessions.size(); i++) {
+            Session session = noRoomSessions.get(i);
+            System.out.println("   " + (i + 1) + ". " + session.getId() + " (Year " + session.getYearGroup()
+                    + ", " + session.getStudentCount() + " students, " + ClassroomRequest.getRoomTypeName(session)
+                    + ", " + session.getHours() + " h)");
+        }
+
+        int number = readNumber("Select a session: ");
+        if (number < 1 || number > noRoomSessions.size()) {
+            System.out.println("Invalid number. Please choose a number from the list.");
+            return;
+        }
+        Session session = noRoomSessions.get(number - 1);
+
+        // Find a time where the instructor and the year group are both free.
+        TimeSlot suggestedSlot = scheduler.findFreeTimeSlot(session);
+        if (suggestedSlot == null) {
+            System.out.println("No time found where the year group and the instructor are both free.");
+        } else {
+            System.out.println("Suggested time (year group and instructor both free): " + suggestedSlot);
+        }
+
+        ClassroomRequest request = new ClassroomRequest(session, suggestedSlot);
+        System.out.println();
+        System.out.println("------------------- EMAIL DRAFT -------------------");
+        System.out.println(request.getEmailText());
+        System.out.println("---------------------------------------------------");
+
+        if (askYesNo("Save this email to a file? (y/n): ")) {
+            boolean saved = exporter.writeTextFile(OUTPUT_FOLDER, request.getFileName(), request.getEmailText());
+            if (saved) {
+                System.out.println("Saved to " + OUTPUT_FOLDER + "/" + request.getFileName());
+            } else {
+                System.out.println("Error: the file could not be saved.");
+            }
+        } else {
+            System.out.println("The email was not saved.");
+        }
     }
 
     // ---------- Option 8 ----------
 
     // Option 8: saves the whole timetable in one text file.
     private void saveTimetable() {
-        showNotImplemented("Save timetable to file", "code-v6");
+        if (!isTimetableReady()) {
+            return;
+        }
+
+        boolean saved = exporter.saveSummary(timetable, checker.findAllWarnings(), OUTPUT_FOLDER);
+        if (saved) {
+            System.out.println("Saved to " + OUTPUT_FOLDER + "/" + TimetableExporter.SUMMARY_FILE_NAME);
+        } else {
+            System.out.println("Error: the file could not be saved.");
+        }
     }
 }
