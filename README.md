@@ -77,6 +77,7 @@ The two files in this repository are sample outputs: they were made by the progr
     docs/video/          Demo video
     docs/checkpoints/    Checkpoint reports
     docs/team-agreement.md   Team agreement
+    docs/Final-Report.pdf    Final project report in one file
     data/                Input files
     src/                 Java source code (src/timetable/model, io, scheduling, ui)
     output/              Generated timetables and emails
@@ -101,6 +102,7 @@ Every code version gets a Git tag and a release note on GitHub.
 - The scheduling algorithm is greedy: it never moves a placed session, so a session can stay unscheduled even if another timetable exists (SDD, Section 6.5).
 
 ## Documents
+- Final project report in one file: docs/Final-Report.pdf (short report, SRS Final, SDD Final and test results)
 - SRS: docs/requirements/ (SRS-v1.pdf, SRS-v2.pdf, SRS-final.pdf)
 - SDD: docs/design/ (SDD-v1.pdf, SDD-v2.pdf, SDD-final.pdf; class-diagram and flowchart as PNG and draw.io files)
 - Checkpoint reports: docs/checkpoints/Checkpoint-1-Report.pdf, Checkpoint-2-Report.pdf
